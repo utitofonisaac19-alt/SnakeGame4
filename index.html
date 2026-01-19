@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>生态环境监测条例大闯关</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #f5f9f6; 
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden; 
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            color: #333;
+        }
+        
+        /* 顶部栏 */
+        #header {
+            width: 100%;
+            height: 50px;
+            background: #ffffff;
+            border-bottom: 3px solid #66bb6a;
+            flex-shrink: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        /* 修改点：这里字号稍微调小一点点(20px->18px)以防手机屏幕太窄换行，电脑上看依然很清晰 */
+        .logo { font-size: 18px; font-weight: 900; color: #2e7d32; display: flex; align-items: center; gap: 8px; white-space: nowrap;}
+        #score-board { font-size: 18px; font-weight: bold; color: #ff9800; background: #fff3e0; padding: 4px 15px; border-radius: 20px; white-space: nowrap;}
+
+        /* 题目条 */
+        #question-bar {
+            position: absolute;
+            top: 60px;
+            width: 85%;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.98);
+            border: 3px solid #81c784;
+            border-radius: 16px;
+            padding: 12px 25px;
+            box-sizing: border-box;
+            font-size: 22px; 
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 20px rgba(46, 125, 50, 0.15);
+            z-index: 5;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 70px;
+        }
+
+        /* 游戏画布 */
+        canvas {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(#f0f0f0 1px, transparent 1px),
+                linear-gradient(90deg, #f0f0f0 1px, transparent 1px);
+            box-shadow: 0 0 40px rgba(0,0,0,0.08); 
+            border-radius: 12px;
+            border: 4px solid #a5d6a7; 
+        }
+
+        /* 虚拟手柄 */
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+        .d-pad {
+            display: grid;
+            grid-template-columns: 65px 65px 65px;
+            grid-template-rows: 60px 60px;
+            gap: 8px;
+        }
+        .btn {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            color: #4caf50;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #dcedc8;
+            transition: transform 0.1s;
+            user-select: none;
+        }
+        .btn:active { transform: translateY(4px); box-shadow: none; background: #f1f8e9; }
+        #btn-up { grid-column: 2; grid-row: 1; }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 2; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+
+        /* 提示弹窗 */
+        #toast {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 50;
+            display: none; 
+            animation: fadeInOut 1s ease-in-out;
+            pointer-events: none;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -40%); }
+            20% { opacity: 1; transform: translate(-50%, -50%); }
+            80% { opacity: 1; transform: translate(-50%, -50%); }
+            100% { opacity: 0; transform: translate(-50%, -60%); }
+        }
+
+        /* 封面遮罩层 */
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+        }
+        
+        .cover-title {
+            color: #ff3d00;
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+            padding: 0 20px;
+        }
+
+        .cover-list {
+            font-size: 20px;
+            color: #444;
+            line-height: 2.2;
+            text-align: left;
+            margin-bottom: 50px;
+            font-weight: 500;
+        }
+
+        #start-btn {
+            padding: 15px 60px;
+            background: linear-gradient(to right, #ff9800, #f57c00);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
+            transition: transform 0.2s;
+        }
+        #start-btn:active { transform: scale(0.95); }
+
+    </style>
+</head>
+<body>
+
+<div id="header">
+    <div class="logo">🐍 《生态环境监测条例》大闯关</div>
+    <div id="score-board">得分: 0</div>
+</div>
+
+<div id="question-bar">题目加载中...</div>
+
+<div id="toast">✅ 回答正确</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="controls">
+    <div class="d-pad">
+        <div class="btn" id="btn-up">▲</div>
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-down">▼</div>
+        <div class="btn" id="btn-right">▶</div>
+    </div>
+</div>
+
+<div id="overlay">
+    <div class="cover-title">《生态环境监测条例》知识大闯关</div>
+    
+    <div class="cover-list">
+        🐍 控制小蛇吃掉 <b>正确答案</b><br>
+        🧩 答案在彩色方块里<br>
+        🧱 蛇可以穿墙，不会撞死
+    </div>
+    
+    <button id="start-btn">知识闯关开始</button>
+</div>
+
+<script>
+    // --- 音效模块 ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+    function playSound(type) {
+        if (!audioCtx) initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === 'correct') { 
+            osc.type = 'sine'; osc.frequency.setValueAtTime(500, now); osc.frequency.linearRampToValueAtTime(1000, now + 0.15);
+            gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'wrong') { 
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(80, now + 0.4);
+            gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.4);
+            osc.start(now); osc.stop(now + 0.4);
+        } else if (type === 'move') {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now);
+            gain.gain.setValueAtTime(0.05, now); gain.gain.linearRampToValueAtTime(0, now + 0.05);
+            osc.start(now); osc.stop(now + 0.05);
+        }
+    }
+
+    // --- 游戏核心变量 ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gridSize = 50; 
+    let tileCountX = 20;
+    let tileCountY = 15;
+    
+    let score = 0;
+    let speed = 380; // 慢速
+    let gameLoop;
+    let snake = [];
+    let dx = 0; let dy = 0;
+    let isGameRunning = false;
+    let currentQ = {};
+    let activeAnswers = [];
+
+    // --- 屏幕适配 ---
+    function resizeCanvas() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const availableW = w - 30; 
+        const availableH = h - 130; 
+
+        let tempGridSize = Math.floor(availableW / 18);
+        if (tempGridSize > 75) tempGridSize = 75; 
+        if (tempGridSize < 35) tempGridSize = 35;
+
+        gridSize = tempGridSize;
+        tileCountX = Math.floor(availableW / gridSize);
+        tileCountY = Math.floor(availableH / gridSize);
+
+        canvas.width = tileCountX * gridSize;
+        canvas.height = tileCountY * gridSize;
+        canvas.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+        
+        if (!isGameRunning) {
+             const startX = Math.floor(tileCountX/2);
+             const startY = Math.floor(tileCountY/2);
+             snake = [{x: startX, y: startY}, {x: startX, y: startY+1}];
+        }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- 提示功能 ---
+    function showToast(text, isGood) {
+        const toast = document.getElementById('toast');
+        toast.innerText = text;
+        toast.style.backgroundColor = isGood ? "rgba(46, 125, 50, 0.9)" : "rgba(211, 47, 47, 0.9)";
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 1000);
+    }
+
+    // --- 题库 ---
+    const questions = [
+        { q: "《生态环境监测条例》正式施行时间？", a: [{t:"2026年1月1日",c:true}, {t:"2025年10月1日",c:false}, {t:"2026年5月1日",c:false}] },
+        { q: "全国生态环境监测工作由谁负责？", a: [{t:"生态环境部",c:true}, {t:"自然资源部",c:false}, {t:"各省政府",c:false}] },
+        { q: "生态环境监测的基本原则？", a: [{t:"依法科学诚信",c:true}, {t:"随意灵活",c:false}, {t:"低价优先",c:false}] },
+        { q: "企业未开展自行监测，最高罚款？", a: [{t:"20万元",c:true}, {t:"2万元",c:false}, {t:"100万元",c:false}] },
+        { q: "企业篡改监测数据，起步罚款？", a: [{t:"10万元",c:true}, {t:"1万元",c:false}, {t:"5万元",c:false}] },
+        { q: "企业篡改监测数据，最高罚款？", a: [{t:"100万元",c:true}, {t:"50万元",c:false}, {t:"200万元",c:false}] },
+        { q: "技术服务机构弄虚作假，最高罚款？", a: [{t:"50万元",c:true}, {t:"5万元",c:false}, {t:"20万元",c:false}] },
+        { q: "情节严重弄虚作假，机构可能被？", a: [{t:"吊销资质",c:true}, {t:"口头警告",c:false}, {t:"罚款500元",c:false}] },
+        { q: "侵占损毁监测站点，最高罚款？", a: [{t:"20万元",c:true}, {t:"5000元",c:false}, {t:"5万元",c:false}] },
+        { q: "谁对自行监测数据的真实性负责？", a: [{t:"企事业单位",c:true}, {t:"环保局",c:false}, {t:"第三方",c:false}] },
+        { q: "技术服务机构对什么负责？", a: [{t:"数据真实性",c:true}, {t:"企业利润",c:false}, {t:"生产安全",c:false}] },
+        { q: "机构负责人造假，几年内禁业？", a: [{t:"5年",c:true}, {t:"1年",c:false}, {t:"3个月",c:false}] },
+        { q: "原始监测记录至少保存几年？", a: [{t:"5年",c:true}, {t:"1年",c:false}, {t:"3年",c:false}] },
+        { q: "自动监测设备应与谁联网？", a: [{t:"生态主管部门",c:true}, {t:"公安局",c:false}, {t:"不联网",c:false}] },
+        { q: "发现自动监测设备故障应当？", a: [{t:"及时修复",c:true}, {t:"置之不理",c:false}, {t:"私自拆除",c:false}] },
+        { q: "突发环境事件谁开展应急监测？", a: [{t:"生态环境部门",c:true}, {t:"涉事企业",c:false}, {t:"周边居民",c:false}] }
+    ];
+
+    function initGame() {
+        score = 0;
+        speed = 380; 
+        isGameRunning = true;
+        const startX = Math.floor(tileCountX/2);
+        const startY = Math.floor(tileCountY/2);
+        snake = [{x: startX, y: startY}, {x: startX, y: startY+1}];
+        dx = 0; dy = -1; 
+        loadQuestion();
+        if(gameLoop) clearInterval(gameLoop);
+        gameLoop = setInterval(update, speed);
+        draw();
+    }
+
+    function loadQuestion() {
+        const qIndex = Math.floor(Math.random() * questions.length);
+        currentQ = questions[qIndex];
+        document.getElementById('question-bar').innerText = "❓ " + currentQ.q;
+        
+        activeAnswers = [];
+        const colors = ["#66bb6a", "#42a5f5", "#ffa726", "#ab47bc"]; 
+        let options = [...currentQ.a].sort(() => Math.random() - 0.5); 
+
+        options.forEach((opt, index) => {
+            const neededWidth = opt.t.length > 4 ? 3 : 2;
+            let pos;
+            let attempts = 0;
+            do {
+                pos = {
+                    x: Math.floor(Math.random() * (tileCountX - neededWidth - 1)) + 1,
+                    y: Math.floor(Math.random() * (tileCountY - 2)) + 1
+                };
+                attempts++;
+            } while (checkSpawnCollision(pos, neededWidth) && attempts < 100);
+            
+            activeAnswers.push({
+                x: pos.x, y: pos.y, w: neededWidth,
+                text: opt.t,
+                correct: opt.c,
+                color: colors[index % colors.length]
+            });
+        });
+    }
+
+    function checkSpawnCollision(pos, width) {
+        for (let s of snake) {
+            if (s.y === pos.y && s.x >= pos.x - 1 && s.x < pos.x + width + 1) return true;
+        }
+        for (let a of activeAnswers) {
+            if (pos.y === a.y && !(pos.x + width < a.x || pos.x > a.x + a.w)) return true;
+        }
+        return false;
+    }
+
+    function update() {
+        let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+        if (head.x < 0) head.x = tileCountX - 1;
+        if (head.x >= tileCountX) head.x = 0;
+        if (head.y < 0) head.y = tileCountY - 1;
+        if (head.y >= tileCountY) head.y = 0;
+
+        if (snake.length > 1 && head.x === snake[1].x && head.y === snake[1].y) {
+             head = {x: snake[0].x, y: snake[0].y}; 
+        } else {
+             for(let i=0; i<snake.length; i++) {
+                 if(head.x === snake[i].x && head.y === snake[i].y) {
+                     gameOver("哎呀，撞到自己了！");
+                     return;
+                 }
+             }
+        }
+
+        snake.unshift(head);
+
+        let ate = false;
+        for (let i = 0; i < activeAnswers.length; i++) {
+            const ans = activeAnswers[i];
+            if (head.y === ans.y && head.x >= ans.x && head.x < ans.x + ans.w) {
+                ate = true;
+                if (ans.correct) {
+                    score += 10;
+                    playSound('correct');
+                    showToast("✅ 回答正确！", true);
+                    loadQuestion(); 
+                } else {
+                    playSound('wrong');
+                    const correctTxt = currentQ.a.find(o=>o.c).t;
+                    gameOver(`答错啦！<br>正确答案是：<b style="color:#2e7d32; font-size:28px">${correctTxt}</b>`);
+                    return;
+                }
+                break;
+            }
+        }
+
+        if (!ate) {
+            snake.pop();
+        } else {
+            document.getElementById('score-board').innerText = `得分: ${score}`;
+        }
+        draw();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        snake.forEach((part, index) => {
+            if (index === 0) { 
+                ctx.fillStyle = "#333";
+                ctx.beginPath();
+                ctx.roundRect(part.x*gridSize, part.y*gridSize, gridSize, gridSize, 8);
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                let s = gridSize/5;
+                ctx.beginPath();
+                ctx.arc(part.x*gridSize+s*1.5, part.y*gridSize+s*1.5, s, 0, 6.28);
+                ctx.arc(part.x*gridSize+gridSize-s*1.5, part.y*gridSize+s*1.5, s, 0, 6.28);
+                ctx.fill();
+            } else { 
+                ctx.fillStyle = `hsl(${140 + index * 5}, 70%, 50%)`;
+                ctx.beginPath();
+                ctx.roundRect(part.x*gridSize+2, part.y*gridSize+2, gridSize-4, gridSize-4, 4);
+                ctx.fill();
+            }
+        });
+
+        activeAnswers.forEach(ans => {
+            ctx.fillStyle = ans.color;
+            ctx.beginPath();
+            ctx.roundRect(ans.x*gridSize + 2, ans.y*gridSize + 2, (ans.w * gridSize) - 4, gridSize - 4, 10);
+            ctx.fill();
+
+            ctx.fillStyle = "#fff";
+            let fontSize = Math.floor(gridSize * 0.55);
+            if(ans.text.length > 5) fontSize = Math.floor(gridSize * 0.45);
+            
+            ctx.font = `900 ${fontSize}px "Microsoft YaHei"`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            const centerX = ans.x * gridSize + (ans.w * gridSize) / 2;
+            const centerY = ans.y * gridSize + gridSize / 2;
+            
+            ctx.fillText(ans.text, centerX, centerY);
+        });
+    }
+
+    function gameOver(reason) {
+        isGameRunning = false;
+        clearInterval(gameLoop);
+        const overlay = document.getElementById('overlay');
+        overlay.innerHTML = `
+            <h1 style="color:#d32f2f; font-size:40px; margin-bottom:20px;">挑战结束</h1>
+            <div style="font-size:24px; color:#555; line-height:1.6;">
+                ${reason}<br><br>
+                最终得分：<span style="color:#ff9800;font-size:36px;font-weight:900">${score}</span>
+            </div>
+            <button id="restart-btn" style="padding:15px 50px; background:#ff9800; color:white; border:none; border-radius:50px; font-size:26px; font-weight:bold; cursor:pointer; margin-top:30px; box-shadow:0 5px 15px rgba(255,152,0,0.4);">重新开始</button>
+        `;
+        overlay.style.display = 'flex';
+        document.getElementById('restart-btn').onclick = function() {
+            location.reload(); 
+        };
+    }
+
+    document.getElementById('start-btn').onclick = function() {
+        document.getElementById('overlay').style.display = 'none';
+        initAudio(); 
+        resizeCanvas(); 
+        initGame();
+    };
+
+    const setDir = (x, y) => {
+        if(!isGameRunning) return;
+        if (x !== 0 && dx === -x) return; 
+        if (y !== 0 && dy === -y) return;
+        dx = x; dy = y; 
+        playSound('move');
+    };
+
+    document.addEventListener('keydown', e => {
+        if(e.key === 'ArrowUp') setDir(0, -1);
+        if(e.key === 'ArrowDown') setDir(0, 1);
+        if(e.key === 'ArrowLeft') setDir(-1, 0);
+        if(e.key === 'ArrowRight') setDir(1, 0);
+    });
+    
+    document.getElementById('btn-up').onclick = () => setDir(0, -1);
+    document.getElementById('btn-down').onclick = () => setDir(0, 1);
+    document.getElementById('btn-left').onclick = () => setDir(-1, 0);
+    document.getElementById('btn-right').onclick = () => setDir(1, 0);
+
+</script>
+</body>
+</html>
